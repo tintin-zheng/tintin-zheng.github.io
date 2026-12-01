@@ -121,9 +121,9 @@ async function run() {
           const previousIds = rollIds.slice(0, rollIds.indexOf(id));
           const previousStates = await Promise.all(previousIds.map(previousId => state(page, previousId)));
           await page.locator(`[data-pick="${id}"]`).click();
-          assert.equal(await page.locator(`[data-pick="${id}"]`).getAttribute('aria-expanded'), 'true', `This cubby door opens: ${label}`);
-          assert.equal(await page.locator('.film-storage__slot.is-door-open').count(), previousIds.length + 1, `Doors operate independently: ${label}`);
           if (!reduced) {
+            assert.equal(await page.locator(`[data-pick="${id}"]`).getAttribute('aria-expanded'), 'true', `This cubby door opens: ${label}`);
+            assert.equal(await page.locator('.film-storage__slot.is-door-open').count(), 1, `Only the current door opens: ${label}`);
             assert.equal(await page.locator('.film-storage__flight').count(), 0, `Door opens before cartridge moves: ${label}`);
             await page.waitForSelector('.film-storage__flight', { state: 'attached' });
             assert.equal(await page.locator('.film-storage__stage').evaluate(stage => stage.inert), true, `Display inert during transfer: ${label}`);
@@ -131,6 +131,8 @@ async function run() {
             await page.evaluate(() => document.querySelector('[data-pick="5219"]').click());
           }
           await waitForStorage(page);
+          assert.equal(await page.locator('[data-pick][aria-expanded="true"]').count(), 0, `Door closes after take-out: ${label}`);
+          assert.equal(await page.locator('.film-storage__slot.is-door-open').count(), 0, `No empty cubby left open: ${label}`);
           assert.equal(await page.locator('#film-list').getAttribute('data-selected'), id, `Selected stock: ${label}`);
           assert.equal(await page.locator('.film-roll:visible').count(), previousIds.length + 1, `Previously taken rolls stay outside: ${label}`);
           const visibleOrder = await page.locator('.film-roll:visible').evaluateAll(rolls => rolls.map(roll => roll.dataset.roll));
@@ -198,10 +200,17 @@ async function run() {
         }
         const untouched = await state(page, '5219');
         await page.locator('[data-return="gold-200"]').click();
+        if (!reduced) {
+          await page.waitForFunction(() => document.querySelector('[data-pick="gold-200"]').getAttribute('aria-expanded') === 'true');
+          assert.equal(await page.locator('.film-storage__flight').count(), 0, 'Return door opens before cartridge moves');
+          assert.equal(await page.locator('.film-storage__slot.is-door-open').count(), 1, 'Return opens only its own door');
+          await page.waitForSelector('.film-storage__flight', { state: 'attached' });
+          assert.equal(await page.locator('[data-pick="gold-200"]').getAttribute('aria-expanded'), 'true', 'Return door stays open while cartridge moves');
+        }
         await waitForStorage(page);
         assert.equal(await page.locator('.film-roll:visible').count(), 3, 'Returning one roll leaves the other three out');
         assert.equal(await page.locator('[data-pick="gold-200"]').getAttribute('aria-expanded'), 'false', 'Returned roll closes only its glass door');
-        assert.equal(await page.locator('.film-storage__slot.is-door-open').count(), 3, 'Other glass doors remain open');
+        assert.equal(await page.locator('.film-storage__slot.is-door-open').count(), 0, 'All other doors remain closed');
         assert.equal((await state(page, '5219')).open, untouched.open, 'Returning another roll keeps this film open');
         assert(Math.abs((await state(page, '5219')).scroll - untouched.scroll) < 1, 'Returning another roll preserves browsing');
         for (const id of rollIds.filter(id => id !== 'gold-200')) {
@@ -222,6 +231,7 @@ async function run() {
         assert.equal(await page.locator('.film-storage__flight').count(), 0, 'Re-render removes moving sprite');
         assert.equal(await page.locator('.film-storage__stage').evaluate(stage => stage.inert), false, 'Re-render unlocks the display');
         assert.equal(await page.locator('#film-list').getAttribute('aria-busy'), 'false', 'Re-render clears accessible busy state');
+        assert.equal(await page.locator('.film-storage__slot.is-door-open').count(), 0, 'Re-render restores doors closed even with rolls outside');
         assert.equal(await page.locator('.film-storage__label').first().textContent(), '柯达 5219', 'Storage labels translate');
         await page.locator('[data-pick="gold-200"]').click();
         await waitForStorage(page);

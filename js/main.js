@@ -137,7 +137,7 @@ function renderFilmRolls() {
         <span class="film-storage__rail film-storage__rail--right" aria-hidden="true"></span>
         <div class="film-storage__grid">
         ${FILM_ROLLS.map(roll => `
-          <button class="film-storage__slot${out.has(roll.id) ? ' is-out is-door-open' : ''}" type="button" data-pick="${roll.id}" aria-label="${t('film.take')} · ${roll.name[getLang()]}" aria-pressed="${out.has(roll.id)}" aria-expanded="${out.has(roll.id)}" aria-controls="film-door-${roll.id} film-stage">
+          <button class="film-storage__slot${out.has(roll.id) ? ' is-out' : ''}" type="button" data-pick="${roll.id}" aria-label="${t('film.take')} · ${roll.name[getLang()]}" aria-pressed="${out.has(roll.id)}" aria-expanded="false" aria-controls="film-door-${roll.id} film-stage">
             <span class="film-storage__slot-media"><img src="${roll.sprite}" alt="" width="1024" height="1536" draggable="false"><span class="film-storage__vacancy">${t('film.onDesk')}</span></span>
             <span class="film-storage__label">${roll.name[getLang()]}</span>
             <span class="film-storage__stock">${roll.stock}</span>
@@ -275,6 +275,12 @@ function initFilmStorage(list) {
     flight = null;
   }
 
+  async function setDoor(slot, open) {
+    slot.classList.toggle('is-door-open', open);
+    slot.setAttribute('aria-expanded', String(open));
+    await wait(reduced.matches ? 0 : 650);
+  }
+
   async function choose(id) {
     if (busy || disposed) return;
     if (out.has(id)) {
@@ -289,9 +295,7 @@ function initFilmStorage(list) {
       list.dataset.selected = id;
       out.add(id);
       list.dataset.out = JSON.stringify([...out]);
-      slot.classList.add('is-door-open');
-      slot.setAttribute('aria-expanded', 'true');
-      await wait(reduced.matches ? 0 : 650);
+      await setDoor(slot, true);
       if (disposed) return;
       const item = row.closest('.film-storage__item');
       rows.append(item);
@@ -304,6 +308,8 @@ function initFilmStorage(list) {
       await fly(slot.querySelector('img'), row.querySelector('.film-roll__canister img'));
       if (disposed) return;
       row.classList.remove('is-in-transit');
+      await setDoor(slot, false);
+      if (disposed) return;
       const name = FILM_ROLLS.find(roll => roll.id === id).name[getLang()];
       status.textContent = `${name} · ${t('film.ready')}`;
       setBusy(false);
@@ -329,6 +335,8 @@ function initFilmStorage(list) {
         await wait(reduced.matches ? 0 : 950);
         if (disposed) return;
       }
+      await setDoor(slot, true);
+      if (disposed) return;
       row.classList.add('is-in-transit');
       await fly(row.querySelector('.film-roll__canister img'), slot.querySelector('img'));
       if (disposed) return;
@@ -336,10 +344,9 @@ function initFilmStorage(list) {
       list.dataset.out = JSON.stringify([...out]);
       selected = [...out].at(-1) || '';
       list.dataset.selected = selected;
-      slot.classList.remove('is-out', 'is-door-open');
+      slot.classList.remove('is-out');
       slot.setAttribute('aria-pressed', 'false');
-      slot.setAttribute('aria-expanded', 'false');
-      await wait(reduced.matches ? 0 : 650);
+      await setDoor(slot, false);
       if (disposed) return;
       if (!out.size) {
         stage.classList.remove('is-active');
