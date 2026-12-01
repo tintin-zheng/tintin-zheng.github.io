@@ -122,7 +122,10 @@ function renderFilmRolls() {
   filmScrollCleanups.forEach(cleanup => cleanup());
   filmScrollCleanups = [];
   const openIds = new Set(Array.from(list.querySelectorAll('.film-roll.is-open'), el => el.dataset.roll));
-  const selectedId = FILM_ROLLS.some(roll => roll.id === list.dataset.selected) ? list.dataset.selected : '';
+  const outIds = JSON.parse(list.dataset.out || '[]').filter(id => FILM_ROLLS.some(roll => roll.id === id));
+  const out = new Set(outIds);
+  list.dataset.out = JSON.stringify(outIds);
+  const selectedId = out.has(list.dataset.selected) ? list.dataset.selected : outIds.at(-1) || '';
   list.dataset.selected = selectedId;
   list.innerHTML = `
     <div class="film-storage" aria-label="${t('film.box')}">
@@ -136,7 +139,7 @@ function renderFilmRolls() {
         <span class="film-storage__hinge film-storage__hinge--bottom" aria-hidden="true"></span>
         <div class="film-storage__grid">
         ${FILM_ROLLS.map(roll => `
-          <button class="film-storage__slot${roll.id === selectedId ? ' is-out' : ''}" type="button" data-pick="${roll.id}" aria-label="${t('film.take')} · ${roll.name[getLang()]}" aria-pressed="${roll.id === selectedId}" aria-controls="film-stage">
+          <button class="film-storage__slot${out.has(roll.id) ? ' is-out' : ''}" type="button" data-pick="${roll.id}" aria-label="${t('film.take')} · ${roll.name[getLang()]}" aria-pressed="${out.has(roll.id)}" aria-controls="film-stage">
             <span class="film-storage__slot-media"><img src="${roll.sprite}" alt="" width="1024" height="1536" draggable="false"><span class="film-storage__vacancy">${t('film.onDesk')}</span></span>
             <span class="film-storage__label">${roll.name[getLang()]}</span>
             <span class="film-storage__stock">${roll.stock}</span>
@@ -146,14 +149,17 @@ function renderFilmRolls() {
         </div>
       </div>
     </div>
-    <div class="film-storage__stage${selectedId ? ' is-active' : ''}" id="film-stage"${selectedId ? '' : ' inert'}>
+    <div class="film-storage__stage${out.size ? ' is-active' : ''}" id="film-stage"${out.size ? '' : ' inert'}>
       <div class="film-storage__stage-inner"><div class="film-storage__stage-content">
-        <div class="film-storage__toolbar"><span>${t('film.onDesk')}</span><button type="button" class="film-storage__return">↖ ${t('film.putBack')}</button></div>
-        ${FILM_ROLLS.map(roll => {
+        <div class="film-storage__toolbar"><span>${t('film.onDesk')}</span></div>
+        <div class="film-storage__rows">
+        ${[...FILM_ROLLS].sort((a, b) => (out.has(a.id) ? outIds.indexOf(a.id) : FILM_ROLLS.length) - (out.has(b.id) ? outIds.indexOf(b.id) : FILM_ROLLS.length)).map(roll => {
     const open = openIds.has(roll.id);
     const frames = roll.photos.length ? roll.photos : [null, null, null];
     return `
-      <article class="film-roll${open ? ' is-open' : ''}" data-roll="${roll.id}"${roll.id === selectedId ? '' : ' hidden'}>
+      <section class="film-storage__item" data-item="${roll.id}"${out.has(roll.id) ? '' : ' hidden'}>
+        <div class="film-storage__item-toolbar"><button type="button" class="film-storage__return" data-return="${roll.id}" aria-label="${t('film.putBack')} · ${roll.name[getLang()]}">↖ ${t('film.putBack')}</button></div>
+      <article class="film-roll${open ? ' is-open' : ''}" data-roll="${roll.id}"${out.has(roll.id) ? '' : ' hidden'}>
         <button class="film-roll__canister" type="button" aria-expanded="${open}" aria-controls="film-strip-${roll.id}">
           <img src="${roll.sprite}" alt="${roll.name[getLang()]}" width="1024" height="1536" loading="lazy" decoding="async" draggable="false">
           <span class="film-roll__name">${roll.name[getLang()]}</span>
@@ -174,8 +180,10 @@ function renderFilmRolls() {
           </div>
         </div>
       </article>
+      </section>
     `;
   }).join('')}
+        </div>
       </div></div>
     </div>
     <p class="film-storage__status" role="status"></p>
@@ -206,7 +214,9 @@ function renderFilmRolls() {
 function initFilmStorage(list) {
   const stage = list.querySelector('.film-storage__stage');
   const slots = Array.from(list.querySelectorAll('[data-pick]'));
-  const putBack = list.querySelector('.film-storage__return');
+  const putBackButtons = Array.from(list.querySelectorAll('[data-return]'));
+  const rows = list.querySelector('.film-storage__rows');
+  const out = new Set(JSON.parse(list.dataset.out || '[]'));
   const status = list.querySelector('[role="status"]');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const timers = new Map();
@@ -214,6 +224,7 @@ function initFilmStorage(list) {
   let busy = false;
   let disposed = false;
   let flight = null;
+  let collapse = null;
   let ghost = null;
   list.dataset.busy = 'false';
 
@@ -230,8 +241,8 @@ function initFilmStorage(list) {
     list.dataset.busy = String(value);
     list.setAttribute('aria-busy', String(value));
     slots.forEach(slot => slot.setAttribute('aria-disabled', String(value)));
-    putBack.disabled = value;
-    stage.inert = value || !selected;
+    putBackButtons.forEach(button => { button.disabled = value; });
+    stage.inert = value || !out.size;
   }
 
   async function fly(fromImage, toImage) {
@@ -265,44 +276,23 @@ function initFilmStorage(list) {
     flight = null;
   }
 
-  async function storeCurrent(hideRow = true) {
-    if (!selected) return;
-    const row = rowFor(selected);
-    const slot = slotFor(selected);
-    // Use the existing retraction from the current browsing position first.
-    if (row.classList.contains('is-open')) {
-      row.querySelector('.film-roll__canister').click();
-      await wait(reduced.matches ? 0 : 950);
-      if (disposed) return;
-    }
-    row.classList.add('is-in-transit');
-    await fly(row.querySelector('.film-roll__canister img'), slot.querySelector('img'));
-    if (disposed) return;
-    if (hideRow) {
-      row.classList.remove('is-in-transit');
-      row.hidden = true;
-    }
-    slot.classList.remove('is-out');
-    slot.setAttribute('aria-pressed', 'false');
-    selected = '';
-    list.dataset.selected = '';
-    return row;
-  }
-
   async function choose(id) {
     if (busy || disposed) return;
-    if (selected === id) {
+    if (out.has(id)) {
       rowFor(id).querySelector('.film-roll__canister').focus({ preventScroll: true });
       return;
     }
     setBusy(true);
     try {
-      await storeCurrent();
-      if (disposed) return;
       const row = rowFor(id);
       const slot = slotFor(id);
       selected = id;
       list.dataset.selected = id;
+      out.add(id);
+      list.dataset.out = JSON.stringify([...out]);
+      const item = row.closest('.film-storage__item');
+      rows.append(item);
+      item.hidden = false;
       row.hidden = false;
       row.classList.add('is-in-transit');
       slot.classList.add('is-out');
@@ -322,29 +312,57 @@ function initFilmStorage(list) {
   }
 
   slots.forEach(slot => slot.addEventListener('click', () => choose(slot.dataset.pick)));
-  putBack.addEventListener('click', async () => {
-    if (busy || !selected) return;
-    const slot = slotFor(selected);
+  putBackButtons.forEach(button => button.addEventListener('click', async () => {
+    const id = button.dataset.return;
+    if (busy || !out.has(id)) return;
+    const slot = slotFor(id);
+    const row = rowFor(id);
+    const item = row.closest('.film-storage__item');
     setBusy(true);
     try {
-      const row = await storeCurrent(false);
+      // Only this roll retracts; all other rolls keep their state and position.
+      if (row.classList.contains('is-open')) {
+        row.querySelector('.film-roll__canister').click();
+        await wait(reduced.matches ? 0 : 950);
+        if (disposed) return;
+      }
+      row.classList.add('is-in-transit');
+      await fly(row.querySelector('.film-roll__canister img'), slot.querySelector('img'));
       if (disposed) return;
-      stage.classList.remove('is-active');
-      await wait(reduced.matches ? 0 : 900);
+      out.delete(id);
+      list.dataset.out = JSON.stringify([...out]);
+      selected = [...out].at(-1) || '';
+      list.dataset.selected = selected;
+      slot.classList.remove('is-out');
+      slot.setAttribute('aria-pressed', 'false');
+      if (!out.size) {
+        stage.classList.remove('is-active');
+        await wait(reduced.matches ? 0 : 900);
+      } else if (!reduced.matches) {
+        collapse = item.animate([
+          { height: `${item.offsetHeight}px`, opacity: 1 },
+          { height: '0px', opacity: 0 }
+        ], { duration: 450, easing: 'ease', fill: 'both' });
+        try { await collapse.finished; } catch { /* Re-render cancels collapse. */ }
+      }
       if (disposed) return;
+      item.hidden = true;
       row.hidden = true;
       row.classList.remove('is-in-transit');
-      status.textContent = t('film.stored');
+      collapse?.cancel();
+      collapse = null;
+      status.textContent = `${FILM_ROLLS.find(roll => roll.id === id).name[getLang()]} · ${t('film.stored')}`;
       setBusy(false);
       slot.focus({ preventScroll: true });
     } finally {
       setBusy(false);
     }
-  });
+  }));
   setBusy(false);
   return () => {
     disposed = true;
     flight?.cancel();
+    collapse?.cancel();
     ghost?.remove();
     for (const [timer, resolve] of timers) { clearTimeout(timer); resolve(); }
     timers.clear();

@@ -114,6 +114,8 @@ async function run() {
         }
         for (const id of rollIds) {
           const label = `${id}, viewport ${width}, Gold frames ${count}, reduced ${reduced}`;
+          const previousIds = rollIds.slice(0, rollIds.indexOf(id));
+          const previousStates = await Promise.all(previousIds.map(previousId => state(page, previousId)));
           await page.locator(`[data-pick="${id}"]`).click();
           if (!reduced) {
             await page.waitForSelector('.film-storage__flight', { state: 'attached' });
@@ -123,7 +125,14 @@ async function run() {
           }
           await waitForStorage(page);
           assert.equal(await page.locator('#film-list').getAttribute('data-selected'), id, `Selected stock: ${label}`);
-          assert.equal(await page.locator('.film-roll:visible').count(), 1, `Only one roll outside the box: ${label}`);
+          assert.equal(await page.locator('.film-roll:visible').count(), previousIds.length + 1, `Previously taken rolls stay outside: ${label}`);
+          const visibleOrder = await page.locator('.film-roll:visible').evaluateAll(rolls => rolls.map(roll => roll.dataset.roll));
+          assert.deepEqual(visibleOrder, [...previousIds, id], `Rolls follow take-out order: ${label}`);
+          for (let index = 0; index < previousIds.length; index++) {
+            const current = await state(page, previousIds[index]);
+            assert.equal(current.open, previousStates[index].open, `Taking another roll keeps previous film open: ${label}`);
+            assert(Math.abs(current.scroll - previousStates[index].scroll) < 1, `Taking another roll preserves previous scroll: ${label}`);
+          }
           assert.equal(await page.locator('.film-storage__flight').count(), 0, `Flight cleaned up: ${label}`);
           assert.equal((await state(page, id)).open, false, `Taking out must not unroll: ${label}`);
           const button = page.locator(`[data-roll="${id}"] .film-roll__canister`);
@@ -180,8 +189,16 @@ async function run() {
         if (process.env.FILM_SCREENSHOT_DIR && count === 12) {
           await page.locator('.film-collection').screenshot({ path: path.join(process.env.FILM_SCREENSHOT_DIR, `film-rolls-${width}.png`), style: '.header, .cd-player { visibility: hidden !important; }' });
         }
-        await page.locator('.film-storage__return').click();
+        const untouched = await state(page, '5219');
+        await page.locator('[data-return="gold-200"]').click();
         await waitForStorage(page);
+        assert.equal(await page.locator('.film-roll:visible').count(), 3, 'Returning one roll leaves the other three out');
+        assert.equal((await state(page, '5219')).open, untouched.open, 'Returning another roll keeps this film open');
+        assert(Math.abs((await state(page, '5219')).scroll - untouched.scroll) < 1, 'Returning another roll preserves browsing');
+        for (const id of rollIds.filter(id => id !== 'gold-200')) {
+          await page.locator(`[data-return="${id}"]`).click();
+          await waitForStorage(page);
+        }
         assert.equal(await page.locator('#film-list').getAttribute('data-selected'), '', 'Put away clears selection');
         assert.equal(await page.locator('.film-roll:visible').count(), 0, 'Put away hides the display');
         assert.equal(await page.locator('.film-storage__stage').evaluate(stage => stage.offsetHeight), 0, 'Put away recovers space');
@@ -196,6 +213,13 @@ async function run() {
         assert.equal(await page.locator('.film-storage__stage').evaluate(stage => stage.inert), false, 'Re-render unlocks the display');
         assert.equal(await page.locator('#film-list').getAttribute('aria-busy'), 'false', 'Re-render clears accessible busy state');
         assert.equal(await page.locator('.film-storage__label').first().textContent(), '柯达 5219', 'Storage labels translate');
+        await page.locator('[data-pick="gold-200"]').click();
+        await waitForStorage(page);
+        await page.locator('[data-roll="5219"] .film-roll__canister').click();
+        await page.waitForTimeout(reduced ? 100 : 1050);
+        await page.evaluate(() => setLang('en'));
+        assert.equal(await page.locator('.film-roll:visible').count(), 2, 'Language change preserves multiple out rolls');
+        assert.equal((await state(page, '5219')).open, true, 'Language change preserves independent open state');
         if (width === 1440 && count === 12) {
           // Extra stocks grow the same cabinet, leaving the frame and old cells intact.
           let previousHeight = await page.locator('.film-storage__cabinet').evaluate(el => el.offsetHeight);

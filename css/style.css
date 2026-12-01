@@ -1199,6 +1199,10 @@ a:hover { text-decoration: underline; }
 .film-storage__stage-inner { min-height: 0; overflow: hidden; }
 .film-storage__stage-content { padding-top: 2rem; opacity: 0; transition: opacity 350ms; }
 .film-storage__stage.is-active .film-storage__stage-content { opacity: 1; }
+.film-storage__rows { display: flex; flex-direction: column; gap: 24px; }
+.film-storage__item { min-width: 0; overflow: hidden; }
+.film-storage__item[hidden] { display: none; }
+.film-storage__item-toolbar { display: flex; justify-content: flex-end; padding-bottom: 8px; color: var(--c-text-dim); font: 10px/1.5 var(--ff-mono); }
 .film-storage__toolbar {
   display: flex;
   justify-content: space-between;
