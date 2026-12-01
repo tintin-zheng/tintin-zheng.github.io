@@ -113,18 +113,39 @@ const FILM_ROLLS = [
 ];
 
 let filmScrollCleanups = [];
+let filmStorageCleanup = null;
 
 function renderFilmRolls() {
   const list = document.getElementById('film-list');
   if (!list) return;
+  if (filmStorageCleanup) filmStorageCleanup();
   filmScrollCleanups.forEach(cleanup => cleanup());
   filmScrollCleanups = [];
   const openIds = new Set(Array.from(list.querySelectorAll('.film-roll.is-open'), el => el.dataset.roll));
-  list.innerHTML = FILM_ROLLS.map(roll => {
+  const selectedId = FILM_ROLLS.some(roll => roll.id === list.dataset.selected) ? list.dataset.selected : '';
+  list.dataset.selected = selectedId;
+  list.innerHTML = `
+    <div class="film-storage" aria-label="${t('film.box')}">
+      <div class="film-storage__header"><span>${t('film.box')}</span><span>${FILM_ROLLS.length} ${t('film.rolls')}</span></div>
+      <div class="film-storage__grid">
+        ${FILM_ROLLS.map((roll, index) => `
+          <button class="film-storage__slot${roll.id === selectedId ? ' is-out' : ''}" type="button" data-pick="${roll.id}" aria-label="${t('film.take')} · ${roll.name[getLang()]}" aria-pressed="${roll.id === selectedId}" aria-controls="film-stage">
+            <span class="film-storage__number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
+            <span class="film-storage__slot-media"><img src="${roll.sprite}" alt="" width="1024" height="1536" draggable="false"><span class="film-storage__vacancy">${t('film.onDesk')}</span></span>
+            <span class="film-storage__label">${roll.name[getLang()]}</span>
+            <span class="film-storage__stock">${roll.stock}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+    <div class="film-storage__stage${selectedId ? ' is-active' : ''}" id="film-stage"${selectedId ? '' : ' inert'}>
+      <div class="film-storage__stage-inner"><div class="film-storage__stage-content">
+        <div class="film-storage__toolbar"><span>${t('film.onDesk')}</span><button type="button" class="film-storage__return">↖ ${t('film.putBack')}</button></div>
+        ${FILM_ROLLS.map(roll => {
     const open = openIds.has(roll.id);
     const frames = roll.photos.length ? roll.photos : [null, null, null];
     return `
-      <article class="film-roll${open ? ' is-open' : ''}" data-roll="${roll.id}">
+      <article class="film-roll${open ? ' is-open' : ''}" data-roll="${roll.id}"${roll.id === selectedId ? '' : ' hidden'}>
         <button class="film-roll__canister" type="button" aria-expanded="${open}" aria-controls="film-strip-${roll.id}">
           <img src="${roll.sprite}" alt="${roll.name[getLang()]}" width="1024" height="1536" loading="lazy" decoding="async" draggable="false">
           <span class="film-roll__name">${roll.name[getLang()]}</span>
@@ -146,7 +167,11 @@ function renderFilmRolls() {
         </div>
       </article>
     `;
-  }).join('');
+  }).join('')}
+      </div></div>
+    </div>
+    <p class="film-storage__status" role="status"></p>
+  `;
 
   list.querySelectorAll('.film-roll').forEach(roll => {
     const clip = roll.querySelector('.film-roll__clip');
@@ -167,6 +192,155 @@ function renderFilmRolls() {
       drawer.inert = !open;
     });
   });
+  filmStorageCleanup = initFilmStorage(list);
+}
+
+function initFilmStorage(list) {
+  const stage = list.querySelector('.film-storage__stage');
+  const slots = Array.from(list.querySelectorAll('[data-pick]'));
+  const putBack = list.querySelector('.film-storage__return');
+  const status = list.querySelector('[role="status"]');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const timers = new Map();
+  let selected = list.dataset.selected;
+  let busy = false;
+  let disposed = false;
+  let flight = null;
+  let ghost = null;
+  list.dataset.busy = 'false';
+
+  const rowFor = id => list.querySelector(`[data-roll="${id}"]`);
+  const slotFor = id => slots.find(slot => slot.dataset.pick === id);
+  const wait = ms => new Promise(resolve => {
+    const timer = setTimeout(() => { timers.delete(timer); resolve(); }, ms);
+    timers.set(timer, resolve);
+  });
+
+  function setBusy(value) {
+    if (disposed) return;
+    busy = value;
+    list.dataset.busy = String(value);
+    list.setAttribute('aria-busy', String(value));
+    slots.forEach(slot => slot.setAttribute('aria-disabled', String(value)));
+    putBack.disabled = value;
+    stage.inert = value || !selected;
+  }
+
+  async function fly(fromImage, toImage) {
+    if (reduced.matches || disposed) return;
+    await fromImage.decode().catch(() => {});
+    if (disposed) return;
+    const origin = list.getBoundingClientRect();
+    const from = fromImage.getBoundingClientRect();
+    const to = toImage.getBoundingClientRect();
+    const startX = from.left - origin.left;
+    const startY = from.top - origin.top;
+    const endX = to.left - origin.left;
+    const endY = to.top - origin.top;
+    const scale = from.width / to.width;
+    ghost = document.createElement('img');
+    ghost.src = fromImage.currentSrc || fromImage.src;
+    ghost.alt = '';
+    ghost.className = 'film-storage__flight';
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.width = `${to.width}px`;
+    ghost.style.height = `${to.height}px`;
+    list.append(ghost);
+    flight = ghost.animate([
+      { transform: `translate(${startX}px, ${startY}px) scale(${scale}) rotate(0deg)` },
+      { transform: `translate(${startX + (endX - startX) * 0.25}px, ${Math.min(startY, endY) - 20}px) scale(${scale + (1 - scale) * 0.3}) rotate(-5deg)`, offset: 0.3 },
+      { transform: `translate(${endX}px, ${endY}px) scale(1) rotate(0deg)` }
+    ], { duration: 1500, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' });
+    try { await flight.finished; } catch { /* Re-render cancels the flight. */ }
+    ghost?.remove();
+    ghost = null;
+    flight = null;
+  }
+
+  async function storeCurrent(hideRow = true) {
+    if (!selected) return;
+    const row = rowFor(selected);
+    const slot = slotFor(selected);
+    // Use the existing retraction from the current browsing position first.
+    if (row.classList.contains('is-open')) {
+      row.querySelector('.film-roll__canister').click();
+      await wait(reduced.matches ? 0 : 950);
+      if (disposed) return;
+    }
+    row.classList.add('is-in-transit');
+    await fly(row.querySelector('.film-roll__canister img'), slot.querySelector('img'));
+    if (disposed) return;
+    if (hideRow) {
+      row.classList.remove('is-in-transit');
+      row.hidden = true;
+    }
+    slot.classList.remove('is-out');
+    slot.setAttribute('aria-pressed', 'false');
+    selected = '';
+    list.dataset.selected = '';
+    return row;
+  }
+
+  async function choose(id) {
+    if (busy || disposed) return;
+    if (selected === id) {
+      rowFor(id).querySelector('.film-roll__canister').focus({ preventScroll: true });
+      return;
+    }
+    setBusy(true);
+    try {
+      await storeCurrent();
+      if (disposed) return;
+      const row = rowFor(id);
+      const slot = slotFor(id);
+      selected = id;
+      list.dataset.selected = id;
+      row.hidden = false;
+      row.classList.add('is-in-transit');
+      slot.classList.add('is-out');
+      slot.setAttribute('aria-pressed', 'true');
+      stage.classList.add('is-active');
+      await fly(slot.querySelector('img'), row.querySelector('.film-roll__canister img'));
+      if (disposed) return;
+      row.classList.remove('is-in-transit');
+      const name = FILM_ROLLS.find(roll => roll.id === id).name[getLang()];
+      status.textContent = `${name} · ${t('film.ready')}`;
+      setBusy(false);
+      row.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'nearest', inline: 'nearest' });
+      row.querySelector('.film-roll__canister').focus({ preventScroll: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  slots.forEach(slot => slot.addEventListener('click', () => choose(slot.dataset.pick)));
+  putBack.addEventListener('click', async () => {
+    if (busy || !selected) return;
+    const slot = slotFor(selected);
+    setBusy(true);
+    try {
+      const row = await storeCurrent(false);
+      if (disposed) return;
+      stage.classList.remove('is-active');
+      await wait(reduced.matches ? 0 : 900);
+      if (disposed) return;
+      row.hidden = true;
+      row.classList.remove('is-in-transit');
+      status.textContent = t('film.stored');
+      setBusy(false);
+      slot.focus({ preventScroll: true });
+    } finally {
+      setBusy(false);
+    }
+  });
+  setBusy(false);
+  return () => {
+    disposed = true;
+    flight?.cancel();
+    ghost?.remove();
+    for (const [timer, resolve] of timers) { clearTimeout(timer); resolve(); }
+    timers.clear();
+  };
 }
 
 function initFilmScroll(roll, clip, strip) {

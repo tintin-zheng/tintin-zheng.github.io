@@ -14,6 +14,10 @@ const scenarios = [
   { width: 390, count: 30, reduced: true }
 ];
 
+async function waitForStorage(page) {
+  await page.waitForFunction(() => document.getElementById('film-list').dataset.busy === 'false', null, { timeout: 8000 });
+}
+
 async function state(page, id) {
   return page.evaluate(id => {
     const roll = document.querySelector(`[data-roll="${id}"]`);
@@ -95,8 +99,26 @@ async function run() {
           }
           renderFilmRolls();
         }, count);
+        assert.equal(await page.locator('.film-storage__slot').count(), 4, 'One compartment per roll');
+        assert.equal(await page.locator('.film-roll:visible').count(), 0, 'All rolls initially stored');
+        assert.equal(await page.locator('.film-storage__stage').evaluate(stage => stage.offsetHeight), 0, 'No empty display space while stored');
+        if (process.env.FILM_SCREENSHOT_DIR && count === 12) {
+          await page.locator('.film-collection').screenshot({ path: path.join(process.env.FILM_SCREENSHOT_DIR, `film-box-${width}.png`), style: '.header, .cd-player { visibility: hidden !important; }' });
+        }
         for (const id of rollIds) {
           const label = `${id}, viewport ${width}, Gold frames ${count}, reduced ${reduced}`;
+          await page.locator(`[data-pick="${id}"]`).click();
+          if (!reduced) {
+            await page.waitForSelector('.film-storage__flight', { state: 'attached' });
+            assert.equal(await page.locator('.film-storage__stage').evaluate(stage => stage.inert), true, `Display inert during transfer: ${label}`);
+            // Repeated selection during the slow flight must not duplicate rolls.
+            await page.evaluate(() => document.querySelector('[data-pick="5219"]').click());
+          }
+          await waitForStorage(page);
+          assert.equal(await page.locator('#film-list').getAttribute('data-selected'), id, `Selected stock: ${label}`);
+          assert.equal(await page.locator('.film-roll:visible').count(), 1, `Only one roll outside the box: ${label}`);
+          assert.equal(await page.locator('.film-storage__flight').count(), 0, `Flight cleaned up: ${label}`);
+          assert.equal((await state(page, id)).open, false, `Taking out must not unroll: ${label}`);
           const button = page.locator(`[data-roll="${id}"] .film-roll__canister`);
           await button.click();
           await button.locator('img').evaluate(image => image.decode());
@@ -149,8 +171,25 @@ async function run() {
         }
         assert.deepEqual(errors, [], 'Browser JavaScript errors');
         if (process.env.FILM_SCREENSHOT_DIR && count === 12) {
-          await page.locator('.film-collection').screenshot({ path: path.join(process.env.FILM_SCREENSHOT_DIR, `film-rolls-${width}.png`) });
+          await page.locator('.film-collection').screenshot({ path: path.join(process.env.FILM_SCREENSHOT_DIR, `film-rolls-${width}.png`), style: '.header, .cd-player { visibility: hidden !important; }' });
         }
+        await page.locator('.film-storage__return').click();
+        await waitForStorage(page);
+        assert.equal(await page.locator('#film-list').getAttribute('data-selected'), '', 'Put away clears selection');
+        assert.equal(await page.locator('.film-roll:visible').count(), 0, 'Put away hides the display');
+        assert.equal(await page.locator('.film-storage__stage').evaluate(stage => stage.offsetHeight), 0, 'Put away recovers space');
+        assert.equal(await page.locator('[data-pick][aria-pressed="true"]').count(), 0, 'All compartments occupied again');
+        // Keyboard selection and a language change during flight must leave a usable display.
+        await page.locator('[data-pick="5219"]').focus();
+        await page.keyboard.press('Enter');
+        await page.evaluate(() => setLang('zh'));
+        await waitForStorage(page);
+        assert.equal(await page.locator('#film-list').getAttribute('data-selected'), '5219', 'Selection survives language re-render');
+        assert.equal(await page.locator('.film-storage__flight').count(), 0, 'Re-render removes moving sprite');
+        assert.equal(await page.locator('.film-storage__stage').evaluate(stage => stage.inert), false, 'Re-render unlocks the display');
+        assert.equal(await page.locator('#film-list').getAttribute('aria-busy'), 'false', 'Re-render clears accessible busy state');
+        assert.equal(await page.locator('.film-storage__label').first().textContent(), '柯达 5219', 'Storage labels translate');
+        assert.deepEqual(errors, [], 'No JavaScript errors after storage interactions');
         console.log(`PASS all four stocks, viewport=${width}, Gold frames=${count}, new frames=${count === 12 ? 0 : count}, reduced-motion=${reduced}`);
       } finally {
         await page.close();
