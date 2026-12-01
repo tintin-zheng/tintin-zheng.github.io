@@ -1115,11 +1115,14 @@ a:hover { text-decoration: underline; }
   position: absolute;
   inset: 2px 2px 6px;
   z-index: 5;
-  border: 2px solid #879b91;
+  border: 3px solid #829789;
   background:
-    linear-gradient(112deg, transparent 0 18%, #e5f6ed2b 18% 24%, transparent 24% 42%, #f2fff424 42% 58%, transparent 58%),
-    #b9dbe014;
-  box-shadow: inset 1px 1px 0 #e6f3e299, inset -1px -1px 0 #526b5d88, 1px 2px 0 #101c1833;
+    linear-gradient(#eaf8d299 0 0) 9px 9px / 12px 3px no-repeat,
+    linear-gradient(#eaf8d266 0 0) 9px 12px / 3px 9px no-repeat,
+    linear-gradient(#d3ead055 0 0) calc(100% - 9px) calc(100% - 9px) / 9px 3px no-repeat,
+    #b9dbe00d;
+  box-shadow: inset 3px 3px 0 #e6f3e266, inset -3px -3px 0 #3c584855;
+  clip-path: polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px));
   transform-origin: left center;
   transform: rotateY(0deg);
   backface-visibility: visible;
@@ -1129,22 +1132,21 @@ a:hover { text-decoration: underline; }
 .film-storage__door::before {
   content: '';
   position: absolute;
-  right: 7%;
-  top: 44%;
-  width: 5px;
-  height: 17px;
-  border: 1px solid #5c6e62;
+  right: 9px;
+  top: calc(50% - 9px);
+  width: 6px;
+  height: 18px;
+  z-index: 1;
   background: #d5decb;
-  box-shadow: 1px 1px 0 #20392d80;
+  box-shadow: -3px 0 0 #6d8371, 0 3px 0 #365341, inset 3px 3px 0 #f2f5df;
 }
 .film-storage__door::after {
   content: '';
   position: absolute;
-  top: 6%;
-  left: 6%;
-  width: 27%;
-  height: 2px;
-  background: #effce099;
+  inset: 0;
+  background: #e2f4da29;
+  /* Rectangular steps keep the glass highlight on the same pixel grid as the frame. */
+  clip-path: polygon(70% 0.0000%, 82% 0.0000%, 82% 4.1667%, 79% 4.1667%, 79% 8.3333%, 76% 8.3333%, 76% 12.5000%, 73% 12.5000%, 73% 16.6667%, 70% 16.6667%, 70% 20.8333%, 67% 20.8333%, 67% 25.0000%, 64% 25.0000%, 64% 29.1667%, 61% 29.1667%, 61% 33.3333%, 58% 33.3333%, 58% 37.5000%, 55% 37.5000%, 55% 41.6667%, 52% 41.6667%, 52% 45.8333%, 49% 45.8333%, 49% 50.0000%, 46% 50.0000%, 46% 54.1667%, 43% 54.1667%, 43% 58.3333%, 40% 58.3333%, 40% 62.5000%, 37% 62.5000%, 37% 66.6667%, 34% 66.6667%, 34% 70.8333%, 31% 70.8333%, 31% 75.0000%, 28% 75.0000%, 28% 79.1667%, 25% 79.1667%, 25% 83.3333%, 22% 83.3333%, 22% 87.5000%, 19% 87.5000%, 19% 91.6667%, 16% 91.6667%, 16% 95.8333%, 13% 95.8333%, 13% 100.0000%, 1% 100.0000%, 1% 95.8333%, 4% 95.8333%, 4% 91.6667%, 7% 91.6667%, 7% 87.5000%, 10% 87.5000%, 10% 83.3333%, 13% 83.3333%, 13% 79.1667%, 16% 79.1667%, 16% 75.0000%, 19% 75.0000%, 19% 70.8333%, 22% 70.8333%, 22% 66.6667%, 25% 66.6667%, 25% 62.5000%, 28% 62.5000%, 28% 58.3333%, 31% 58.3333%, 31% 54.1667%, 34% 54.1667%, 34% 50.0000%, 37% 50.0000%, 37% 45.8333%, 40% 45.8333%, 40% 41.6667%, 43% 41.6667%, 43% 37.5000%, 46% 37.5000%, 46% 33.3333%, 49% 33.3333%, 49% 29.1667%, 52% 29.1667%, 52% 25.0000%, 55% 25.0000%, 55% 20.8333%, 58% 20.8333%, 58% 16.6667%, 61% 16.6667%, 61% 12.5000%, 64% 12.5000%, 64% 8.3333%, 67% 8.3333%, 67% 4.1667%, 70% 4.1667%, 70% 0.0000%);
 }
 .film-storage__slot.is-door-open .film-storage__door { transform: rotateY(-108deg); }
 .film-storage__slot:focus-visible,
