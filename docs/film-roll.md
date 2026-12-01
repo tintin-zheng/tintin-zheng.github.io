@@ -2,6 +2,8 @@
 
 记录日期：2026-10-04。运行时基线：`129bcc7`（收回动画修复）。本文记录网站的胶片组件，不是站外朋友圈九宫格制作流程。
 
+2026-12-01：新增柯达易拍 200 / ColorPlus 200 和柯达全能 400 / UltraMax 400，仅增加素材和型号数据，未更改交互实现。真实 Chrome 回归通过五组场景（1440 / 390 / 1920px、空卷与3 / 12 / 30张临时数据、减少动态效果），覆盖四卷展开停点、横向浏览、两端回弹、中间位置收回、重开与快速切换最终状态。已查看1440px与390px胶片列表截图，确认新旧暗盒统一尺寸及新卷未曝光占位帧；不等同于手机实机或全部手势中间帧认证。
+
 ## 1. 技术栈和入口
 
 这是直接部署到 GitHub Pages 的静态组件：HTML + CSS + 原生 JavaScript，不使用 React、动画库、Canvas 或 WebGL。暗盒为透明像素 PNG；底片、齿孔和片头在浏览器中由 CSS 绘制，不是一张预先拼好的长图。照片使用独立 JPG。
@@ -14,7 +16,7 @@
 | `js/main.js` → `initFilmScroll()` | 原生滚动、展开 / 收回定位、拖动、边缘拉伸和回弹、滚动条显示 |
 | `css/style.css` 的“胶片”段落 | 横向布局、抽屉动画、单层底片与 SVG 遮罩、齿孔、手机尺寸 |
 | `js/i18n.js` 的 `film.*` | 中英文提示文字；翻译变化会重新渲染列表 |
-| `images/film/` | 两个统一比例的暗盒 PNG；`photos/5219/` 与 `photos/gold-200/` 存放网页照片副本 |
+| `images/film/` | 四个统一比例的暗盒 PNG；`photos/5219/` 与 `photos/gold-200/` 存放现有网页照片副本 |
 | `tests/film-roll.browser.cjs` | 开发用浏览器回归检查，不参与网站运行 |
 
 使用的浏览器能力：CSS Grid / Flex、CSS 多层 mask（含 `-webkit-` 前缀）、CSS 自定义属性及 `@property`、`requestAnimationFrame`、`ResizeObserver`、Pointer Events / pointer capture、Wheel Events、`matchMedia`、`inert`。`prefers-reduced-motion: reduce` 下直接完成展开、收回与回弹。
@@ -94,7 +96,7 @@ position = Math.min(M, from + Math.max(0, V0 - V));
 
 ## 5. 视觉尺寸与数据维护
 
-两卷均是 135 暗盒，应使用相同轮廓和画布位置。以 Gold 200 为模板，仅换标签；不得再次将 5219 画成更高瘦的另一种形状。
+所有型号均是 135 暗盒，应使用相同轮廓和画布位置。以 Gold 200 为模板，仅换标签；不得再次将 5219 画成更高瘦的另一种形状。
 
 | 参数 | 桌面 | ≤480px |
 | --- | --- | --- |
@@ -109,11 +111,11 @@ position = Math.min(M, from + Math.max(0, V0 - V));
 
 暗盒原图都是 1024 × 1536 RGBA PNG；使用 `image-rendering: pixelated`。照片边框 3px，使用 `aspect-ratio: 3 / 2`、`object-fit: cover`。底片 `#34251f`，照片边框 `#1c1512`，编号 `#d5b887`；齿孔颜色跟随主题 `--c-paper`。
 
-`FILM_ROLLS` 每项包含 `id`、双语 `name`、`stock`、`sprite` 和 `photos`，不为两个型号写两套交互代码。当前网站：5219 共9张；Gold 200 共12张。照片帧数不应硬编码进动画。
+`FILM_ROLLS` 每项包含 `id`、双语 `name`、`stock`、`sprite` 和 `photos`，所有型号共用交互代码。当前网站：5219 共9张；Gold 200 共12张；ColorPlus 200（柯达易拍 200，`colorplus-200`）与 UltraMax 400（柯达全能 400，`ultramax-400`）暂无照片，各显示三张未曝光占位帧。照片帧数不应硬编码进动画。
 
 添加照片只需：
 
-1. 将适合网页展示的 JPG 副本放进对应 `photos/5219/` 或 `photos/gold-200/`，原始扫描文件不变。
+1. 将适合网页展示的 JPG 副本放进对应 `photos/<胶卷 id>/`（新卷使用 `photos/colorplus-200/` 或 `photos/ultramax-400/`），原始扫描文件不变。
 2. 副本文件名为六位原始编号，例如 `000068.jpg`。
 3. 在 `FILM_ROLLS` 对应的编号数组中按希望显示的顺序加入 `68`。`src`、`alt`、`frame` 由 `.map()` 生成；照片顺序以数组为准，不自动排序。
 4. 新型号沿用同一 DOM、暗盒尺寸和交互，仅添加数据项及素材。空 `photos` 显示三张未曝光占位帧和提示。
@@ -162,6 +164,6 @@ FILM_BROWSER_EXECUTABLE=/absolute/path/to/chrome \
 node tests/film-roll.browser.cjs
 ```
 
-脚本覆盖展开停点、3 / 12 / 30张适配、左右滚动与回弹、中间位置收回轨迹、收回垂直位置、完全收回和快速切换的最终状态。肉眼检查接缝、齿孔、触控板手感和实机兼容性仍不可省略。
+脚本覆盖四个型号与暗盒画布尺寸、新卷默认空卷、展开停点、3 / 12 / 30张适配、左右滚动与回弹、中间位置收回轨迹、收回垂直位置、完全收回和快速切换的最终状态。新卷在12张场景保留空卷，在3 / 30张场景只在浏览器内临时填充测试照片。可设置 `FILM_SCREENSHOT_DIR` 保存桌面和手机宽度的胶片列表截图，输出目录需预先存在。肉眼检查接缝、齿孔、触控板手感和实机兼容性仍不可省略。
 
 发布前更新 `index.html` 中对应 CSS / JS 的缓存查询参数；同步本文及测试，检查本任务文件后提交和推送。不要推送原始扫描照片、浏览器测试临时输出或站外制作成果。

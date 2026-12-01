@@ -5,6 +5,7 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.FILM_PLAYWRIGHT_MODULE || 'playwright');
 
 const indexUrl = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
+const rollIds = ['5219', 'gold-200', 'colorplus-200', 'ultramax-400'];
 const scenarios = [
   { width: 1440, count: 12 },
   { width: 390, count: 12 },
@@ -82,15 +83,25 @@ async function run() {
         // External icon/font services are not needed for film checks.
         await page.route('**/*', route => route.request().url().startsWith('file:') ? route.continue() : route.abort());
         await page.goto(indexUrl);
+        const shippedRolls = await page.evaluate(() => FILM_ROLLS.map(({ id, photos }) => ({ id, count: photos.length })));
+        assert.deepEqual(shippedRolls.map(roll => roll.id), rollIds, 'All four film stocks are listed');
+        assert(shippedRolls.slice(2).every(roll => roll.count === 0), 'New film stocks start with unexposed frames');
         await page.evaluate(count => {
           const originals = FILM_ROLLS[1].photos;
           FILM_ROLLS[1].photos = Array.from({ length: count }, (_, i) => originals[i % originals.length]);
+          // Exercise new stocks as shipped (empty), then with short/long photo lists.
+          for (const roll of FILM_ROLLS.slice(2)) {
+            roll.photos = count === 12 ? [] : Array.from({ length: count }, (_, i) => originals[i % originals.length]);
+          }
           renderFilmRolls();
         }, count);
-        for (const id of ['5219', 'gold-200']) {
+        for (const id of rollIds) {
           const label = `${id}, viewport ${width}, Gold frames ${count}, reduced ${reduced}`;
           const button = page.locator(`[data-roll="${id}"] .film-roll__canister`);
           await button.click();
+          await button.locator('img').evaluate(image => image.decode());
+          const sprite = await button.locator('img').evaluate(image => ({ width: image.naturalWidth, height: image.naturalHeight }));
+          assert.deepEqual(sprite, { width: 1024, height: 1536 }, `Consistent sprite canvas: ${label}`);
           const opening = await sampleMotion(page, id, reduced, false);
           assert(Math.max(...opening.map(frame => frame.error)) < 1.5, `Opening leader alignment: ${label}`);
           const opened = await state(page, id);
@@ -137,7 +148,10 @@ async function run() {
           assert(reopened.open && reopened.expanded === 'true' && !reopened.inert, `Rapid toggle final state: ${label}`);
         }
         assert.deepEqual(errors, [], 'Browser JavaScript errors');
-        console.log(`PASS viewport=${width}, Gold frames=${count}, reduced-motion=${reduced}`);
+        if (process.env.FILM_SCREENSHOT_DIR && count === 12) {
+          await page.locator('.film-collection').screenshot({ path: path.join(process.env.FILM_SCREENSHOT_DIR, `film-rolls-${width}.png`) });
+        }
+        console.log(`PASS all four stocks, viewport=${width}, Gold frames=${count}, new frames=${count === 12 ? 0 : count}, reduced-motion=${reduced}`);
       } finally {
         await page.close();
       }

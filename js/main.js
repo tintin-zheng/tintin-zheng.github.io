@@ -101,6 +101,14 @@ const FILM_ROLLS = [
       alt: `Kodak Gold 200 · ${String(number).padStart(2, '0')}`,
       frame: number
     }))
+  },
+  {
+    id: 'colorplus-200', name: { zh: '柯达易拍 200', en: 'Kodak ColorPlus 200' },
+    stock: '200 · 35mm', sprite: 'images/film/kodak-colorplus-200-pixel.png', photos: []
+  },
+  {
+    id: 'ultramax-400', name: { zh: '柯达全能 400', en: 'Kodak UltraMax 400' },
+    stock: '400 · 35mm', sprite: 'images/film/kodak-ultramax-400-pixel.png', photos: []
   }
 ];
 
