@@ -1111,16 +1111,35 @@ a:hover { text-decoration: underline; }
 .film-storage__slot.is-door-open { z-index: 4; }
 .film-storage__slot::after,
 .film-storage__empty::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 6px; pointer-events: none; background: linear-gradient(#efbe7a 0 2px, #c58c4c 2px 4px, #a66b32 4px); }
+.film-storage__grid > * {
+  --glass-glint-x: 12%;
+  --glass-glint-y: 9%;
+  --glass-glint-w: 18px;
+  --glass-glint-2-x: 15%;
+  --glass-glint-2-y: 13%;
+  --glass-glint-2-h: 6px;
+  --glass-patch-x: 13%;
+  --glass-patch-y: 17%;
+  --glass-patch-w: 24%;
+  --glass-patch-h: 12%;
+  --glass-patch-shape: polygon(0 0, 75% 0, 75% 20%, 100% 20%, 100% 80%, 70% 80%, 70% 100%, 0 100%);
+}
+.film-storage__grid > :nth-child(8n + 2) { --glass-glint-x: 60%; --glass-glint-y: 14%; --glass-glint-w: 12px; --glass-glint-2-x: 68%; --glass-glint-2-y: 19%; --glass-glint-2-h: 9px; --glass-patch-x: 56%; --glass-patch-y: 23%; --glass-patch-w: 20%; --glass-patch-h: 9%; --glass-patch-shape: polygon(0 0, 100% 0, 100% 70%, 65% 70%, 65% 100%, 15% 100%, 15% 35%, 0 35%); }
+.film-storage__grid > :nth-child(8n + 3) { --glass-glint-x: 17%; --glass-glint-y: 74%; --glass-glint-w: 9px; --glass-glint-2-x: 23%; --glass-glint-2-y: 68%; --glass-glint-2-h: 6px; --glass-patch-x: 21%; --glass-patch-y: 56%; --glass-patch-w: 18%; --glass-patch-h: 13%; --glass-patch-shape: polygon(0 15%, 35% 15%, 35% 0, 85% 0, 85% 35%, 100% 35%, 100% 100%, 0 100%); }
+.film-storage__grid > :nth-child(8n + 4) { --glass-glint-x: 68%; --glass-glint-y: 80%; --glass-glint-w: 15px; --glass-glint-2-x: 74%; --glass-glint-2-y: 72%; --glass-glint-2-h: 12px; --glass-patch-x: 57%; --glass-patch-y: 64%; --glass-patch-w: 21%; --glass-patch-h: 11%; --glass-patch-shape: polygon(0 0, 65% 0, 65% 30%, 100% 30%, 100% 100%, 25% 100%, 25% 75%, 0 75%); }
+.film-storage__grid > :nth-child(8n + 5) { --glass-glint-x: 36%; --glass-glint-y: 12%; --glass-glint-w: 9px; --glass-glint-2-x: 42%; --glass-glint-2-y: 16%; --glass-patch-x: 33%; --glass-patch-y: 23%; --glass-patch-w: 16%; --glass-patch-h: 10%; }
+.film-storage__grid > :nth-child(8n + 6) { --glass-glint-x: 73%; --glass-glint-y: 39%; --glass-glint-w: 12px; --glass-glint-2-x: 78%; --glass-glint-2-y: 43%; --glass-patch-x: 60%; --glass-patch-y: 33%; --glass-patch-w: 17%; --glass-patch-h: 14%; }
+.film-storage__grid > :nth-child(8n + 7) { --glass-glint-x: 10%; --glass-glint-y: 49%; --glass-glint-w: 15px; --glass-glint-2-x: 14%; --glass-glint-2-y: 53%; --glass-patch-x: 17%; --glass-patch-y: 40%; --glass-patch-w: 21%; --glass-patch-h: 9%; }
+.film-storage__grid > :nth-child(8n) { --glass-glint-x: 48%; --glass-glint-y: 78%; --glass-glint-w: 9px; --glass-glint-2-x: 53%; --glass-glint-2-y: 70%; --glass-patch-x: 43%; --glass-patch-y: 58%; --glass-patch-w: 19%; --glass-patch-h: 13%; }
 .film-storage__door {
   position: absolute;
   inset: 2px 2px 6px;
   z-index: 5;
   border: 3px solid #829789;
   background:
-    linear-gradient(#eaf8d299 0 0) 9px 9px / 12px 3px no-repeat,
-    linear-gradient(#eaf8d266 0 0) 9px 12px / 3px 9px no-repeat,
-    linear-gradient(#d3ead055 0 0) calc(100% - 9px) calc(100% - 9px) / 9px 3px no-repeat,
-    #b9dbe00d;
+    linear-gradient(#eaf8d24d 0 0) var(--glass-glint-x) var(--glass-glint-y) / var(--glass-glint-w) 3px no-repeat,
+    linear-gradient(#eaf8d22b 0 0) var(--glass-glint-2-x) var(--glass-glint-2-y) / 3px var(--glass-glint-2-h) no-repeat,
+    #b9dbe009;
   box-shadow: inset 3px 3px 0 #e6f3e266, inset -3px -3px 0 #3c584855;
   clip-path: polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px));
   transform-origin: left center;
@@ -1143,10 +1162,12 @@ a:hover { text-decoration: underline; }
 .film-storage__door::after {
   content: '';
   position: absolute;
-  inset: 0;
-  background: #e2f4da29;
-  /* Rectangular steps keep the glass highlight on the same pixel grid as the frame. */
-  clip-path: polygon(70% 0.0000%, 82% 0.0000%, 82% 4.1667%, 79% 4.1667%, 79% 8.3333%, 76% 8.3333%, 76% 12.5000%, 73% 12.5000%, 73% 16.6667%, 70% 16.6667%, 70% 20.8333%, 67% 20.8333%, 67% 25.0000%, 64% 25.0000%, 64% 29.1667%, 61% 29.1667%, 61% 33.3333%, 58% 33.3333%, 58% 37.5000%, 55% 37.5000%, 55% 41.6667%, 52% 41.6667%, 52% 45.8333%, 49% 45.8333%, 49% 50.0000%, 46% 50.0000%, 46% 54.1667%, 43% 54.1667%, 43% 58.3333%, 40% 58.3333%, 40% 62.5000%, 37% 62.5000%, 37% 66.6667%, 34% 66.6667%, 34% 70.8333%, 31% 70.8333%, 31% 75.0000%, 28% 75.0000%, 28% 79.1667%, 25% 79.1667%, 25% 83.3333%, 22% 83.3333%, 22% 87.5000%, 19% 87.5000%, 19% 91.6667%, 16% 91.6667%, 16% 95.8333%, 13% 95.8333%, 13% 100.0000%, 1% 100.0000%, 1% 95.8333%, 4% 95.8333%, 4% 91.6667%, 7% 91.6667%, 7% 87.5000%, 10% 87.5000%, 10% 83.3333%, 13% 83.3333%, 13% 79.1667%, 16% 79.1667%, 16% 75.0000%, 19% 75.0000%, 19% 70.8333%, 22% 70.8333%, 22% 66.6667%, 25% 66.6667%, 25% 62.5000%, 28% 62.5000%, 28% 58.3333%, 31% 58.3333%, 31% 54.1667%, 34% 54.1667%, 34% 50.0000%, 37% 50.0000%, 37% 45.8333%, 40% 45.8333%, 40% 41.6667%, 43% 41.6667%, 43% 37.5000%, 46% 37.5000%, 46% 33.3333%, 49% 33.3333%, 49% 29.1667%, 52% 29.1667%, 52% 25.0000%, 55% 25.0000%, 55% 20.8333%, 58% 20.8333%, 58% 16.6667%, 61% 16.6667%, 61% 12.5000%, 64% 12.5000%, 64% 8.3333%, 67% 8.3333%, 67% 4.1667%, 70% 4.1667%, 70% 0.0000%);
+  left: var(--glass-patch-x);
+  top: var(--glass-patch-y);
+  width: var(--glass-patch-w);
+  height: var(--glass-patch-h);
+  background: #d8efd614;
+  clip-path: var(--glass-patch-shape);
 }
 .film-storage__slot.is-door-open .film-storage__door { transform: rotateY(-108deg); }
 .film-storage__slot:focus-visible,
