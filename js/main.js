@@ -135,17 +135,16 @@ function renderFilmRolls() {
         <span class="film-storage__rail film-storage__rail--bottom" aria-hidden="true"></span>
         <span class="film-storage__rail film-storage__rail--left" aria-hidden="true"></span>
         <span class="film-storage__rail film-storage__rail--right" aria-hidden="true"></span>
-        <span class="film-storage__hinge film-storage__hinge--top" aria-hidden="true"></span>
-        <span class="film-storage__hinge film-storage__hinge--bottom" aria-hidden="true"></span>
         <div class="film-storage__grid">
         ${FILM_ROLLS.map(roll => `
-          <button class="film-storage__slot${out.has(roll.id) ? ' is-out' : ''}" type="button" data-pick="${roll.id}" aria-label="${t('film.take')} · ${roll.name[getLang()]}" aria-pressed="${out.has(roll.id)}" aria-controls="film-stage">
+          <button class="film-storage__slot${out.has(roll.id) ? ' is-out is-door-open' : ''}" type="button" data-pick="${roll.id}" aria-label="${t('film.take')} · ${roll.name[getLang()]}" aria-pressed="${out.has(roll.id)}" aria-expanded="${out.has(roll.id)}" aria-controls="film-door-${roll.id} film-stage">
             <span class="film-storage__slot-media"><img src="${roll.sprite}" alt="" width="1024" height="1536" draggable="false"><span class="film-storage__vacancy">${t('film.onDesk')}</span></span>
             <span class="film-storage__label">${roll.name[getLang()]}</span>
             <span class="film-storage__stock">${roll.stock}</span>
+            <span class="film-storage__door" id="film-door-${roll.id}" aria-hidden="true"></span>
           </button>
         `).join('')}
-        ${FILM_ROLLS.length % 2 ? '<div class="film-storage__empty" aria-hidden="true"></div>' : ''}
+        ${FILM_ROLLS.length % 2 ? '<div class="film-storage__empty" aria-hidden="true"><span class="film-storage__door"></span></div>' : ''}
         </div>
       </div>
     </div>
@@ -290,6 +289,10 @@ function initFilmStorage(list) {
       list.dataset.selected = id;
       out.add(id);
       list.dataset.out = JSON.stringify([...out]);
+      slot.classList.add('is-door-open');
+      slot.setAttribute('aria-expanded', 'true');
+      await wait(reduced.matches ? 0 : 650);
+      if (disposed) return;
       const item = row.closest('.film-storage__item');
       rows.append(item);
       item.hidden = false;
@@ -333,8 +336,11 @@ function initFilmStorage(list) {
       list.dataset.out = JSON.stringify([...out]);
       selected = [...out].at(-1) || '';
       list.dataset.selected = selected;
-      slot.classList.remove('is-out');
+      slot.classList.remove('is-out', 'is-door-open');
       slot.setAttribute('aria-pressed', 'false');
+      slot.setAttribute('aria-expanded', 'false');
+      await wait(reduced.matches ? 0 : 650);
+      if (disposed) return;
       if (!out.size) {
         stage.classList.remove('is-active');
         await wait(reduced.matches ? 0 : 900);

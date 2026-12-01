@@ -1041,7 +1041,7 @@ a:hover { text-decoration: underline; }
 }
 
 .film-storage {
-  width: min(calc(100% - 24px), 420px);
+  width: min(100%, 420px);
   margin: 0 auto;
   --wood-grain: repeating-linear-gradient(0deg, #e6b57a 0 2px, #d59a58 2px 5px, #dcaa69 5px 8px, #bf8246 8px 10px, #dba365 10px 16px, #e3b174 16px 19px, #cc9252 19px 23px);
   --wood-stile: repeating-linear-gradient(90deg, #e6b57a 0 2px, #d59a58 2px 5px, #dcaa69 5px 8px, #bf8246 8px 10px, #dba365 10px 16px, #e3b174 16px 19px, #cc9252 19px 23px);
@@ -1062,22 +1062,7 @@ a:hover { text-decoration: underline; }
   padding: 22px;
   border: 2px solid #75451f;
   background: var(--wood-stile);
-  box-shadow: inset 2px 2px 0 #f4cd93, inset -3px -3px 0 #9c632e, 3px 4px 0 #6a3c1d, 7px 8px 0 #56301a40;
-}
-/* Side thickness grows with the live grid; no cabinet bitmap or fixed hotspots. */
-.film-storage__cabinet::after {
-  content: '';
-  position: absolute;
-  left: 100%;
-  top: 7px;
-  bottom: -7px;
-  width: 16px;
-  z-index: -1;
-  transform: skewY(25deg);
-  transform-origin: left top;
-  border: 2px solid #6a3a1b;
-  background: repeating-linear-gradient(90deg, #a26630 0 3px, #8c5125 3px 5px, #b37539 5px 8px, #965a2a 8px 11px);
-  box-shadow: inset -3px 0 0 #74401e;
+  box-shadow: inset 2px 2px 0 #f4cd93, inset -3px -3px 0 #9c632e, 0 4px 0 #6a3c1d, 0 8px 0 #56301a40;
 }
 .film-storage__rail {
   position: absolute;
@@ -1101,22 +1086,6 @@ a:hover { text-decoration: underline; }
 .film-storage__rail--right { right: 0; border-left: 2px solid #efbc7b; }
 .film-storage__rail--left::before,
 .film-storage__rail--right::before { background: repeating-linear-gradient(0deg, transparent 0 19px, #884a1e50 19px 45px, transparent 45px 61px, #f9dca860 61px 82px); mask-image: repeating-linear-gradient(90deg, transparent 0 3px, #000 3px 5px, transparent 5px 9px); }
-.film-storage__hinge {
-  position: absolute;
-  z-index: 3;
-  right: -11px;
-  width: 12px;
-  height: 34px;
-  border: 2px solid #2c1d0f;
-  background: linear-gradient(90deg, #4b371c 0 2px, #bd9a55 2px 4px, #6d5129 4px 6px, #b18d49 6px 8px);
-  box-shadow: 2px 2px 0 #44280f;
-}
-.film-storage__hinge::before,
-.film-storage__hinge::after { content: ''; position: absolute; left: 2px; width: 2px; height: 2px; background: #e0c488; }
-.film-storage__hinge::before { top: 4px; }
-.film-storage__hinge::after { bottom: 4px; }
-.film-storage__hinge--top { top: 45px; }
-.film-storage__hinge--bottom { bottom: 45px; }
 .film-storage__grid {
   position: relative;
   display: grid;
@@ -1138,9 +1107,46 @@ a:hover { text-decoration: underline; }
   color: #ead7b4;
   font-family: var(--ff);
 }
-.film-storage__slot { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.film-storage__slot { cursor: pointer; perspective: 700px; -webkit-tap-highlight-color: transparent; }
+.film-storage__slot.is-door-open { z-index: 4; }
 .film-storage__slot::after,
 .film-storage__empty::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 6px; pointer-events: none; background: linear-gradient(#efbe7a 0 2px, #c58c4c 2px 4px, #a66b32 4px); }
+.film-storage__door {
+  position: absolute;
+  inset: 2px 2px 6px;
+  z-index: 5;
+  border: 2px solid #879b91;
+  background:
+    linear-gradient(112deg, transparent 0 18%, #e5f6ed2b 18% 24%, transparent 24% 42%, #f2fff424 42% 58%, transparent 58%),
+    #b9dbe014;
+  box-shadow: inset 1px 1px 0 #e6f3e299, inset -1px -1px 0 #526b5d88, 1px 2px 0 #101c1833;
+  transform-origin: left center;
+  transform: rotateY(0deg);
+  backface-visibility: visible;
+  transition: transform 650ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  pointer-events: none;
+}
+.film-storage__door::before {
+  content: '';
+  position: absolute;
+  right: 7%;
+  top: 44%;
+  width: 5px;
+  height: 17px;
+  border: 1px solid #5c6e62;
+  background: #d5decb;
+  box-shadow: 1px 1px 0 #20392d80;
+}
+.film-storage__door::after {
+  content: '';
+  position: absolute;
+  top: 6%;
+  left: 6%;
+  width: 27%;
+  height: 2px;
+  background: #effce099;
+}
+.film-storage__slot.is-door-open .film-storage__door { transform: rotateY(-108deg); }
 .film-storage__slot:focus-visible,
 .film-storage__return:focus-visible { outline: 2px dashed var(--c-accent); outline-offset: 3px; }
 .film-storage__slot-media {
@@ -1230,7 +1236,7 @@ a:hover { text-decoration: underline; }
 .film-roll.is-in-transit .film-roll__canister { visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
-  .film-storage__stage, .film-storage__stage-content, .film-storage__slot img { transition: none; }
+  .film-storage__stage, .film-storage__stage-content, .film-storage__slot img, .film-storage__door { transition: none; }
 }
 
 .film-roll {

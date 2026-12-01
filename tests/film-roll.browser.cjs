@@ -101,6 +101,10 @@ async function run() {
         }, count);
         assert.equal(await page.locator('.film-storage__slot').count(), 4, 'One compartment per roll');
         assert.equal(await page.locator('.film-storage__cabinet > img').count(), 0, 'Cabinet is drawn by code, not a fixed image');
+        assert.equal(await page.locator('.film-storage__hinge').count(), 0, 'No outer cabinet hinges');
+        assert.equal(await page.locator('.film-storage__cabinet').evaluate(el => getComputedStyle(el, '::after').content), 'none', 'Cabinet has no angled side panel');
+        assert.equal(await page.locator('.film-storage__door').count(), 4, 'Every cubby has its own glass door');
+        assert.equal(await page.locator('[data-pick][aria-expanded="true"]').count(), 0, 'All doors start closed');
         assert.equal(await page.locator('.film-storage__grid').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length), 2, 'Cabinet retains two columns at every viewport');
         const seatedRolls = await page.locator('.film-storage__slot-media').evaluateAll(elements => elements.map(media => {
           const image = media.querySelector('img').getBoundingClientRect();
@@ -117,7 +121,10 @@ async function run() {
           const previousIds = rollIds.slice(0, rollIds.indexOf(id));
           const previousStates = await Promise.all(previousIds.map(previousId => state(page, previousId)));
           await page.locator(`[data-pick="${id}"]`).click();
+          assert.equal(await page.locator(`[data-pick="${id}"]`).getAttribute('aria-expanded'), 'true', `This cubby door opens: ${label}`);
+          assert.equal(await page.locator('.film-storage__slot.is-door-open').count(), previousIds.length + 1, `Doors operate independently: ${label}`);
           if (!reduced) {
+            assert.equal(await page.locator('.film-storage__flight').count(), 0, `Door opens before cartridge moves: ${label}`);
             await page.waitForSelector('.film-storage__flight', { state: 'attached' });
             assert.equal(await page.locator('.film-storage__stage').evaluate(stage => stage.inert), true, `Display inert during transfer: ${label}`);
             // Repeated selection during the slow flight must not duplicate rolls.
@@ -193,6 +200,8 @@ async function run() {
         await page.locator('[data-return="gold-200"]').click();
         await waitForStorage(page);
         assert.equal(await page.locator('.film-roll:visible').count(), 3, 'Returning one roll leaves the other three out');
+        assert.equal(await page.locator('[data-pick="gold-200"]').getAttribute('aria-expanded'), 'false', 'Returned roll closes only its glass door');
+        assert.equal(await page.locator('.film-storage__slot.is-door-open').count(), 3, 'Other glass doors remain open');
         assert.equal((await state(page, '5219')).open, untouched.open, 'Returning another roll keeps this film open');
         assert(Math.abs((await state(page, '5219')).scroll - untouched.scroll) < 1, 'Returning another roll preserves browsing');
         for (const id of rollIds.filter(id => id !== 'gold-200')) {
@@ -203,6 +212,7 @@ async function run() {
         assert.equal(await page.locator('.film-roll:visible').count(), 0, 'Put away hides the display');
         assert.equal(await page.locator('.film-storage__stage').evaluate(stage => stage.offsetHeight), 0, 'Put away recovers space');
         assert.equal(await page.locator('[data-pick][aria-pressed="true"]').count(), 0, 'All compartments occupied again');
+        assert.equal(await page.locator('[data-pick][aria-expanded="true"]').count(), 0, 'All glass doors closed after returns');
         // Keyboard selection and a language change during flight must leave a usable display.
         await page.locator('[data-pick="5219"]').focus();
         await page.keyboard.press('Enter');
@@ -234,6 +244,7 @@ async function run() {
             assert.equal(await page.locator('.film-storage__cabinet').count(), 1, 'Extra stocks stay in the same cabinet');
             assert.equal(await page.locator('.film-storage__slot').count(), stockCount, 'Only real stocks have interactive slots');
             assert.equal(await page.locator('.film-storage__empty').count(), 1, 'Odd stock count leaves one empty cubby');
+            assert.equal(await page.locator('.film-storage__door').count(), stockCount + 1, 'New cubbies and empty cubby have glass doors');
             const layout = await page.locator('.film-storage__grid').evaluate(el => ({ height: el.offsetHeight, rows: getComputedStyle(el).gridTemplateRows.split(' ').length }));
             assert.equal(layout.rows, Math.ceil(stockCount / 2), 'Each pair of stocks adds one shelf');
             assert(layout.height > previousHeight, 'Cabinet height grows with its rows');
