@@ -127,15 +127,23 @@ function renderFilmRolls() {
   list.innerHTML = `
     <div class="film-storage" aria-label="${t('film.box')}">
       <div class="film-storage__header"><span>${t('film.box')}</span><span>${FILM_ROLLS.length} ${t('film.rolls')}</span></div>
-      <div class="film-storage__grid">
-        ${FILM_ROLLS.map((roll, index) => `
+      <div class="film-storage__cabinet">
+        <span class="film-storage__rail film-storage__rail--top" aria-hidden="true"></span>
+        <span class="film-storage__rail film-storage__rail--bottom" aria-hidden="true"></span>
+        <span class="film-storage__rail film-storage__rail--left" aria-hidden="true"></span>
+        <span class="film-storage__rail film-storage__rail--right" aria-hidden="true"></span>
+        <span class="film-storage__hinge film-storage__hinge--top" aria-hidden="true"></span>
+        <span class="film-storage__hinge film-storage__hinge--bottom" aria-hidden="true"></span>
+        <div class="film-storage__grid">
+        ${FILM_ROLLS.map(roll => `
           <button class="film-storage__slot${roll.id === selectedId ? ' is-out' : ''}" type="button" data-pick="${roll.id}" aria-label="${t('film.take')} · ${roll.name[getLang()]}" aria-pressed="${roll.id === selectedId}" aria-controls="film-stage">
-            <span class="film-storage__number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
             <span class="film-storage__slot-media"><img src="${roll.sprite}" alt="" width="1024" height="1536" draggable="false"><span class="film-storage__vacancy">${t('film.onDesk')}</span></span>
             <span class="film-storage__label">${roll.name[getLang()]}</span>
             <span class="film-storage__stock">${roll.stock}</span>
           </button>
         `).join('')}
+        ${FILM_ROLLS.length % 2 ? '<div class="film-storage__empty" aria-hidden="true"></div>' : ''}
+        </div>
       </div>
     </div>
     <div class="film-storage__stage${selectedId ? ' is-active' : ''}" id="film-stage"${selectedId ? '' : ' inert'}>

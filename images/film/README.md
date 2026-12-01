@@ -2,7 +2,7 @@
 
 > 修改网站交互前先完整阅读 [胶片组件技术栈与维护基线](../../docs/film-roll.md)。本文件主要记录素材来源与照片维护，不替代交互规范。
 
-使用内置 imagegen，参照用户提供的产品照片生成。素材已接入摄影板块下方的胶卷收纳盒：点击格子后暗盒缓慢移至盒外，停稳后再次点击才向右展开胶片。盒外最多展示一卷，可用“放回收纳盒”归还；切换型号时先收好当前底片并归还暗盒。长胶片可横向滚动查看，手机上可以左右滑动。收纳盒使用 CSS 绘制，沿用现有 PNG，无需额外图片生成。
+使用内置 imagegen，参照用户提供的产品照片生成。素材已接入摄影板块下方的像素木质胶卷展示柜：点击格子后暗盒缓慢移至柜外，停稳后再次点击才向右展开胶片。柜外最多展示一卷，可用“放回展示柜”归还；切换型号时先收好当前底片并归还暗盒。长胶片可横向滚动查看，手机上可以左右滑动。柜体按用户实物参考完全使用 HTML / CSS 绘制；四款暗盒继续使用独立 PNG。新增胶卷时，同一个木柜自动增加层数和隔板，奇数卷保留一个空格。
 
 - `kodak-5219-pixel.png`：参考蓝灰色 / 米白色 CRYSTAL 500T 5219 分装暗盒，并非经典黄色 Kodak VISION3 包装。
 - `kodak-gold-200-pixel.png`：参考黄色标签、黑色竖排 Kodak / 200 的 Gold 200 暗盒。紫红色属于纸盒，不属于暗盒，因此未加入。
@@ -47,3 +47,8 @@ Gold 200 提示词：Preserve golden yellow cylindrical label, bold vertical bla
 ColorPlus 200 标签提示词：Warm yellow label; dark chocolate left panel with cream rotated “200” and “36 EXP.”; fine black pinstripes at right, large white outlined sideways “200”, black sideways “35mm Film for Color Prints” and DXn mark. Do not carry over the large black Kodak branding from Gold 200.
 
 UltraMax 400 标签提示词：Golden yellow label; bold black sideways “Kodak” at right, large black rotated “400” in center, “35mm color print film” at left-center; narrow dark left band with yellow “400 36 EXP.” and small DXn mark. Match the user's product label, retaining the Gold 200 sprite geometry.
+
+
+## 可扩展展示柜
+
+柜体没有 PNG 或预先绘制好的整柜图。`renderFilmRolls()` 根据 `FILM_ROLLS` 数量生成两列仓位；`css/style.css` 的 `.film-storage__cabinet`、木框、侧板、铰链和格仓负责拟物像素效果。木纹为 CSS 硬边渐变与遮罩，柜体随 Grid 的行数自然增高。新增第5、9、17卷时仍是同一个连续柜体，不复制小柜子；暗盒存取和胶片展开交互共用同一套实现。

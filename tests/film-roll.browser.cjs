@@ -100,6 +100,13 @@ async function run() {
           renderFilmRolls();
         }, count);
         assert.equal(await page.locator('.film-storage__slot').count(), 4, 'One compartment per roll');
+        assert.equal(await page.locator('.film-storage__cabinet > img').count(), 0, 'Cabinet is drawn by code, not a fixed image');
+        assert.equal(await page.locator('.film-storage__grid').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length), 2, 'Cabinet retains two columns at every viewport');
+        const seatedRolls = await page.locator('.film-storage__slot-media').evaluateAll(elements => elements.map(media => {
+          const image = media.querySelector('img').getBoundingClientRect();
+          return { imageHeight: image.height, availableHeight: media.getBoundingClientRect().height, ratio: image.width / image.height };
+        }));
+        assert(seatedRolls.every(roll => roll.imageHeight <= roll.availableHeight + 1 && Math.abs(roll.ratio - 2 / 3) < 0.01), 'Cartridges stay inside their cubbies and retain their proportions');
         assert.equal(await page.locator('.film-roll:visible').count(), 0, 'All rolls initially stored');
         assert.equal(await page.locator('.film-storage__stage').evaluate(stage => stage.offsetHeight), 0, 'No empty display space while stored');
         if (process.env.FILM_SCREENSHOT_DIR && count === 12) {
@@ -189,6 +196,29 @@ async function run() {
         assert.equal(await page.locator('.film-storage__stage').evaluate(stage => stage.inert), false, 'Re-render unlocks the display');
         assert.equal(await page.locator('#film-list').getAttribute('aria-busy'), 'false', 'Re-render clears accessible busy state');
         assert.equal(await page.locator('.film-storage__label').first().textContent(), '柯达 5219', 'Storage labels translate');
+        if (width === 1440 && count === 12) {
+          // Extra stocks grow the same cabinet, leaving the frame and old cells intact.
+          let previousHeight = await page.locator('.film-storage__cabinet').evaluate(el => el.offsetHeight);
+          for (const stockCount of [5, 9, 17]) {
+            await page.evaluate(stockCount => {
+              while (FILM_ROLLS.length < stockCount) {
+                const index = FILM_ROLLS.length;
+                FILM_ROLLS.push({ ...FILM_ROLLS[3], id: `test-extra-${index}`, name: { zh: `测试胶卷 ${index}`, en: `Test roll ${index}` } });
+              }
+              renderFilmRolls();
+            }, stockCount);
+            assert.equal(await page.locator('.film-storage__cabinet').count(), 1, 'Extra stocks stay in the same cabinet');
+            assert.equal(await page.locator('.film-storage__slot').count(), stockCount, 'Only real stocks have interactive slots');
+            assert.equal(await page.locator('.film-storage__empty').count(), 1, 'Odd stock count leaves one empty cubby');
+            const layout = await page.locator('.film-storage__grid').evaluate(el => ({ height: el.offsetHeight, rows: getComputedStyle(el).gridTemplateRows.split(' ').length }));
+            assert.equal(layout.rows, Math.ceil(stockCount / 2), 'Each pair of stocks adds one shelf');
+            assert(layout.height > previousHeight, 'Cabinet height grows with its rows');
+            previousHeight = layout.height;
+          }
+          await page.locator('[data-pick="test-extra-16"]').click();
+          await waitForStorage(page);
+          assert.equal(await page.locator('#film-list').getAttribute('data-selected'), 'test-extra-16', 'Extra stock uses shared transfer interaction');
+        }
         assert.deepEqual(errors, [], 'No JavaScript errors after storage interactions');
         console.log(`PASS all four stocks, viewport=${width}, Gold frames=${count}, new frames=${count === 12 ? 0 : count}, reduced-motion=${reduced}`);
       } finally {
