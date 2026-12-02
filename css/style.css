@@ -1522,6 +1522,20 @@ a:hover { text-decoration: underline; }
   gap: 0.4rem;
 }
 
+.contact__scene {
+  position: relative;
+  margin-top: 1.5rem;
+}
+
+.contact__photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: saturate(0.8);
+  opacity: 0.92;
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 82%, transparent 100%);
+}
+
 /* ============================================
    页脚
    ============================================ */
