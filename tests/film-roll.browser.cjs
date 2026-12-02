@@ -18,6 +18,33 @@ async function waitForStorage(page) {
   await page.waitForFunction(() => document.getElementById('film-list').dataset.busy === 'false', null, { timeout: 8000 });
 }
 
+async function checkSmoothTransfer(page, label) {
+  const motion = await page.evaluate(async () => {
+    const image = document.querySelector('.film-storage__flight');
+    const animation = image.getAnimations()[0];
+    const keyframes = animation.effect.getKeyframes();
+    const matrix = transform => {
+      const m = new DOMMatrix(transform);
+      return { x: m.e, y: m.f, scale: m.a, rotation: Math.abs(m.b) + Math.abs(m.c) };
+    };
+    const start = matrix(keyframes[0].transform);
+    const end = matrix(keyframes.at(-1).transform);
+    const samples = [];
+    while (image.isConnected && animation.playState !== 'finished') {
+      samples.push(matrix(getComputedStyle(image).transform));
+      await new Promise(requestAnimationFrame);
+    }
+    return { start, end, samples };
+  });
+  assert(motion.samples.length > 2, `Transfer has observable smooth motion: ${label}`);
+  for (const sample of motion.samples) {
+    for (const key of ['x', 'y', 'scale']) {
+      assert(sample[key] >= Math.min(motion.start[key], motion.end[key]) - 0.5 && sample[key] <= Math.max(motion.start[key], motion.end[key]) + 0.5, `No anticipatory lift or overshoot in ${key}: ${label}`);
+    }
+    assert(sample.rotation < 0.001, `No cartridge tilt: ${label}`);
+  }
+}
+
 async function state(page, id) {
   return page.evaluate(id => {
     const roll = document.querySelector(`[data-roll="${id}"]`);
@@ -129,6 +156,7 @@ async function run() {
             assert.equal(await page.locator('.film-storage__stage').evaluate(stage => stage.inert), true, `Display inert during transfer: ${label}`);
             // Repeated selection during the slow flight must not duplicate rolls.
             await page.evaluate(() => document.querySelector('[data-pick="5219"]').click());
+            if (id === '5219') await checkSmoothTransfer(page, `take-out, ${label}`);
           }
           await waitForStorage(page);
           assert.equal(await page.locator('[data-pick][aria-expanded="true"]').count(), 0, `Door closes after take-out: ${label}`);
@@ -206,6 +234,7 @@ async function run() {
           assert.equal(await page.locator('.film-storage__slot.is-door-open').count(), 1, 'Return opens only its own door');
           await page.waitForSelector('.film-storage__flight', { state: 'attached' });
           assert.equal(await page.locator('[data-pick="gold-200"]').getAttribute('aria-expanded'), 'true', 'Return door stays open while cartridge moves');
+          await checkSmoothTransfer(page, `return, viewport ${width}, Gold frames ${count}`);
         }
         await waitForStorage(page);
         assert.equal(await page.locator('.film-roll:visible').count(), 3, 'Returning one roll leaves the other three out');

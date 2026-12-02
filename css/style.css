@@ -1145,7 +1145,7 @@ a:hover { text-decoration: underline; }
   transform-origin: left center;
   transform: rotateY(0deg);
   backface-visibility: visible;
-  transition: transform 650ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition: transform 450ms cubic-bezier(0.25, 0.1, 0.25, 1);
   pointer-events: none;
 }
 .film-storage__door::before {

@@ -265,10 +265,9 @@ function initFilmStorage(list) {
     ghost.style.height = `${to.height}px`;
     list.append(ghost);
     flight = ghost.animate([
-      { transform: `translate(${startX}px, ${startY}px) scale(${scale}) rotate(0deg)` },
-      { transform: `translate(${startX + (endX - startX) * 0.25}px, ${Math.min(startY, endY) - 20}px) scale(${scale + (1 - scale) * 0.3}) rotate(-5deg)`, offset: 0.3 },
-      { transform: `translate(${endX}px, ${endY}px) scale(1) rotate(0deg)` }
-    ], { duration: 1500, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' });
+      { transform: `translate(${startX}px, ${startY}px) scale(${scale})` },
+      { transform: `translate(${endX}px, ${endY}px) scale(1)` }
+    ], { duration: 1050, easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)', fill: 'both' });
     try { await flight.finished; } catch { /* Re-render cancels the flight. */ }
     ghost?.remove();
     ghost = null;
@@ -278,7 +277,7 @@ function initFilmStorage(list) {
   async function setDoor(slot, open) {
     slot.classList.toggle('is-door-open', open);
     slot.setAttribute('aria-expanded', String(open));
-    await wait(reduced.matches ? 0 : 650);
+    await wait(reduced.matches ? 0 : 450);
   }
 
   async function choose(id) {
