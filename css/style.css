@@ -426,7 +426,7 @@ a:hover { text-decoration: underline; }
    ============================================ */
 /* Preserve the complete photograph and blend it into the paper. */
 .intro {
-  padding: 3.5rem 0 1rem;
+  padding: 5rem 0 1rem;
 }
 
 .intro__scene {
@@ -455,7 +455,7 @@ a:hover { text-decoration: underline; }
 
 .intro > .container {
   position: absolute;
-  top: 4.5rem;
+  top: 6rem;
   left: 0;
   right: 0;
   z-index: 1;
@@ -466,7 +466,7 @@ a:hover { text-decoration: underline; }
 }
 
 @media (max-width: 1000px) {
-  .intro { padding: 5rem 0 1rem; }
+  .intro { padding: 6.5rem 0 1rem; }
   .intro > .container {
     position: relative;
     top: auto;
@@ -1550,7 +1550,7 @@ a:hover { text-decoration: underline; }
    窄屏调整
    ============================================ */
 @media (max-width: 480px) {
-  .intro { padding: 5rem 0 1rem; }
+  .intro { padding: 6.5rem 0 1rem; }
   .intro__name { font-size: 1.5rem; }
 
   .project-item__intro {
