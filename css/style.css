@@ -411,6 +411,20 @@ a:hover { text-decoration: underline; }
    ============================================ */
 .intro__name,
 .sec__title,
+.project-item__intro--wide {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.project-item__intro--wide .project-item__logo {
+  width: min(100%, 20rem);
+  aspect-ratio: 3;
+  object-fit: contain;
+  border-radius: 8px;
+  padding: 0.35rem;
+  box-shadow: none;
+}
+
 .project-item__name {
   text-shadow: 0 1px 0 rgba(255,255,255,0.5);
 }

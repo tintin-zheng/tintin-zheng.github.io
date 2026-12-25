@@ -52,6 +52,9 @@ const PROJECTS = [
       zh: 'PhyloGuide — 系统发育类群特异性 gRNA 设计',
       en: 'PhyloGuide — Phylogenetic Scope-Based gRNA Design'
     },
+    logo: 'images/phyloguide-logo.png',
+    logoLayout: 'wide',
+    logoAlt: { zh: 'PhyloGuide 项目 Logo', en: 'PhyloGuide project logo' },
     desc: {
       zh: '参与构建的 CRISPR-Cas9 引导 RNA 设计工具，面向指定系统发育类群筛选和排序候选 gRNA，综合考虑目标物种覆盖与预测脱靶风险。整合序列数据生成、支持错配与 RNA/DNA bulge 的索引比对、CFD 评分及离线交互式物种树可视化，提供统一命令行与 Python API，核心流程仅依赖 Python 标准库。',
       en: 'Contributed to building a CRISPR-Cas9 guide RNA design tool that identifies and ranks candidate gRNAs for a defined phylogenetic group, balancing target-species coverage and predicted off-target risk. It integrates sequence data generation, indexed alignment with mismatches and RNA/DNA bulges, CFD scoring, and an offline interactive species-tree viewer through a unified CLI and Python API. The core pipeline uses only the Python standard library.'
@@ -792,13 +795,13 @@ function renderProjects() {
   const renderItem = p => `
     <div class="project-item">
       ${p.logo ? `
-        <div class="project-item__intro">
+        <div class="project-item__intro${p.logoLayout === 'wide' ? ' project-item__intro--wide' : ''}">
           <img
             class="project-item__logo"
             src="${p.logo}"
             alt="${p.logoAlt?.[lang] || ''}"
-            width="64"
-            height="64"
+            width="${p.logoLayout === 'wide' ? 2172 : 64}"
+            height="${p.logoLayout === 'wide' ? 724 : 64}"
             loading="lazy"
             decoding="async"
           >
