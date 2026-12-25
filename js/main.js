@@ -49,6 +49,19 @@ const PROJECTS = [
   {
     category: 'research',
     name: {
+      zh: 'PhyloGuide — 系统发育类群特异性 gRNA 设计',
+      en: 'PhyloGuide — Phylogenetic Scope-Based gRNA Design'
+    },
+    desc: {
+      zh: '参与构建的 CRISPR-Cas9 引导 RNA 设计工具，面向指定系统发育类群筛选和排序候选 gRNA，综合考虑目标物种覆盖与预测脱靶风险。整合序列数据生成、支持错配与 RNA/DNA bulge 的索引比对、CFD 评分及离线交互式物种树可视化，提供统一命令行与 Python API，核心流程仅依赖 Python 标准库。',
+      en: 'Contributed to building a CRISPR-Cas9 guide RNA design tool that identifies and ranks candidate gRNAs for a defined phylogenetic group, balancing target-species coverage and predicted off-target risk. It integrates sequence data generation, indexed alignment with mismatches and RNA/DNA bulges, CFD scoring, and an offline interactive species-tree viewer through a unified CLI and Python API. The core pipeline uses only the Python standard library.'
+    },
+    tags: ['Python', 'CRISPR-Cas9', 'Phylogenetics', 'Bioinformatics', 'CFD'],
+    source: 'https://github.com/zezebemine/PhyloGuide'
+  },
+  {
+    category: 'research',
+    name: {
       zh: 'TCGA 湿实验验证靶点挖掘管线',
       en: 'TCGA Wet-Lab Validated Target Mining Pipeline'
     },
