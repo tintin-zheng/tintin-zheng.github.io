@@ -791,13 +791,13 @@ a:hover { text-decoration: underline; }
 }
 
 .project-item__intro--wide {
-  flex-direction: column;
-  align-items: flex-start;
+  flex-direction: row;
+  align-items: center;
   text-align: left;
 }
 
 .project-item__intro--wide .project-item__logo {
-  width: min(100%, 20rem);
+  width: clamp(6rem, 14vw, 10rem);
   aspect-ratio: 3;
   object-fit: contain;
   border: 0;
@@ -805,6 +805,10 @@ a:hover { text-decoration: underline; }
   padding: 0;
   background: transparent;
   box-shadow: none;
+}
+
+.project-item__intro--wide .project-item__name {
+  min-width: 0;
 }
 
 [data-theme="dark"] .project-item__intro--wide .project-item__logo {
